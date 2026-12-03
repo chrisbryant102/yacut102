@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>YaCut — сокращение ссылок</title>
+</head>
+<body>
+    <h1>YaCut — сервис укорачивания ссылок</h1>
+
+    <form method="POST">
+        {{ form.hidden_tag() }}
+
+        <div>
+            {{ form.original_link.label }}
+            {{ form.original_link() }}
+            {% for error in form.original_link.errors %}
+                <p>{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        <div>
+            {{ form.custom_id.label }}
+            {{ form.custom_id() }}
+            {% for error in form.custom_id.errors %}
+                <p>{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        {{ form.submit() }}
+    </form>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <p>{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+    {% if short_link %}
+        <h2>Ваша короткая ссылка:</h2>
+        <a href="{{ short_link }}">{{ short_link }}</a>
+    {% endif %}
+</body>
+</html>

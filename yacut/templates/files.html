@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>YaCut — загрузка файлов</title>
+</head>
+<body>
+    <h1>Загрузка файлов на Яндекс Диск</h1>
+
+    <form method="POST" enctype="multipart/form-data">
+        {{ form.hidden_tag() }}
+
+        <div>
+            {{ form.files.label }}
+            {{ form.files(multiple=True) }}
+
+            {% for error in form.files.errors %}
+                <p>{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        {{ form.submit() }}
+    </form>
+
+    {% if uploaded_files %}
+        <h2>Загруженные файлы:</h2>
+
+        <table>
+            <tr>
+                <th>Имя файла</th>
+                <th>Короткая ссылка</th>
+            </tr>
+
+            {% for file in uploaded_files %}
+                <tr>
+                    <td>{{ file.filename }}</td>
+                    <td>
+                        <a href="{{ file.short_link }}">
+                            {{ file.short_link }}
+                        </a>
+                    </td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+</body>
+</html>
