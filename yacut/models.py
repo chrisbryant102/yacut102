@@ -1,4 +1,4 @@
-from datetime import datetime  # noqa: F401
+from datetime import datetime
 
 from yacut import db
 
