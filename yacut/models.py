@@ -37,12 +37,10 @@ class URLMap(db.Model):
 
     @staticmethod
     def get_by_params(**kwargs):
-        """Получает запись по заданным параметрам."""
         return URLMap.query.filter_by(**kwargs).first()
 
     @staticmethod
     def get_unique_short():
-        """Генерирует уникальную короткую ссылку."""
         for _ in range(SHORT_LINK_GENERATION_ATTEMPTS):
             short = ''.join(
                 random.choices(
@@ -50,20 +48,17 @@ class URLMap(db.Model):
                     k=SHORT_LINK_GENERATION_LENGTH
                 )
             )
-
             if (
                 short not in RESERVED_SHORT_LINKS
                 and not URLMap.get_by_params(short=short)
             ):
                 return short
-
         raise RuntimeError(
             'Не удалось сгенерировать уникальную короткую ссылку.'
         )
 
     @staticmethod
     def create(original, short=None, commit=True):
-        """Создаёт новую короткую ссылку."""
         if (
             not isinstance(original, str)
             or not original
@@ -79,20 +74,19 @@ class URLMap(db.Model):
             not isinstance(short, str)
             or len(short) > SHORT_LINK_MAX_LENGTH
             or not re.fullmatch(SHORT_LINK_ALLOWED_CHARS, short)
-            or short in RESERVED_SHORT_LINKS
         ):
             raise ValueError(
                 'Указано недопустимое имя для короткой ссылки'
             )
-        elif URLMap.get_by_params(short=short):
+        elif (
+            short in RESERVED_SHORT_LINKS
+            or URLMap.get_by_params(short=short)
+        ):
             raise ValueError(
                 'Предложенный вариант короткой ссылки уже существует.'
             )
 
-        url_map = URLMap(
-            original=original,
-            short=short
-        )
+        url_map = URLMap(original=original, short=short)
         db.session.add(url_map)
 
         try:
@@ -108,18 +102,12 @@ class URLMap(db.Model):
 
     @staticmethod
     def create_many(originals):
-        """Создаёт несколько коротких ссылок одной транзакцией."""
         url_maps = []
-
         try:
             for original in originals:
                 url_maps.append(
-                    URLMap.create(
-                        original=original,
-                        commit=False
-                    )
+                    URLMap.create(original=original, commit=False)
                 )
-
             db.session.commit()
         except Exception:
             db.session.rollback()
@@ -128,7 +116,6 @@ class URLMap(db.Model):
         return url_maps
 
     def get_short_link(self):
-        """Формирует полный URL короткой ссылки."""
         return url_for(
             REDIRECT_ENDPOINT,
             short=self.short,
