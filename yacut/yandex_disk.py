@@ -1,16 +1,13 @@
-
 import asyncio
-import os
 
 import aiohttp
-from dotenv import load_dotenv
 
-load_dotenv()
+from yacut import app
 
-DISK_TOKEN = os.getenv('DISK_TOKEN')
 
-API_HOST = 'https://cloud-api.yandex.net/'
-API_VERSION = 'v1'
+API_HOST = app.config['API_HOST']
+API_VERSION = app.config['API_VERSION']
+DISK_TOKEN = app.config['DISK_TOKEN']
 
 AUTH_HEADERS = {
     'Authorization': f'OAuth {DISK_TOKEN}'
@@ -68,26 +65,38 @@ async def get_download_url(session, disk_path):
 
 
 async def upload_and_get_link(session, file):
-    """Загружает файл на Яндекс Диск и получает ссылку для скачивания."""
+    """Загружает файл и получает ссылку для скачивания."""
     filename = file.filename
     file_data = file.read()
 
     upload_url = await get_upload_url(session, filename)
-
     await upload_file(session, upload_url, file_data)
 
     disk_path = 'app:/' + filename
     download_url = await get_download_url(session, disk_path)
 
-    return download_url
+    return file, download_url
 
 
-async def upload_files(files):
-    """Загружает несколько файлов на Яндекс Диск."""
+async def _upload_files(files):
+    """Асинхронно загружает несколько файлов."""
     async with aiohttp.ClientSession() as session:
-        tasks = [
-            upload_and_get_link(session, file)
-            for file in files
-        ]
+        return await asyncio.gather(
+            *[
+                upload_and_get_link(session, file)
+                for file in files
+            ]
+        )
 
-        return await asyncio.gather(*tasks)
+
+def upload_files(files):
+    """Загружает файлы и возвращает ссылки для скачивания."""
+    try:
+        if not DISK_TOKEN:
+            raise RuntimeError('Не задан токен Яндекс Диска.')
+
+        return asyncio.run(_upload_files(files))
+    except Exception as error:
+        raise RuntimeError(
+            'Не удалось загрузить файлы на Яндекс Диск.'
+        ) from error

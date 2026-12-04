@@ -1,13 +1,9 @@
+{% extends 'base.html' %}
 
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>YaCut — загрузка файлов</title>
-</head>
-<body>
-    <h1>Загрузка файлов на Яндекс Диск</h1>
+{% block title %}YaCut — загрузка файлов{% endblock %}
+
+{% block content %}
+    <h2>Загрузка файлов на Яндекс Диск</h2>
 
     <form method="POST" enctype="multipart/form-data">
         {{ form.hidden_tag() }}
@@ -45,5 +41,4 @@
             {% endfor %}
         </table>
     {% endif %}
-</body>
-</html>
+{% endblock %}
