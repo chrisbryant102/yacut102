@@ -1,6 +1,12 @@
 from http import HTTPStatus
+from pathlib import Path
 
-from flask import flash, redirect, render_template
+from flask import (
+    flash,
+    redirect,
+    render_template,
+    send_file,
+)
 from sqlalchemy.exc import SQLAlchemyError
 
 from yacut import app, db
@@ -8,6 +14,9 @@ from yacut.constants import REDIRECT_ENDPOINT
 from yacut.forms import FilesForm, URLForm
 from yacut.models import URLMap
 from yacut.yandex_disk import upload_files
+
+
+OPENAPI_FILE = Path(__file__).resolve().parent.parent / 'openapi.yml'
 
 
 @app.route('/', methods=['GET', 'POST'])
@@ -78,6 +87,19 @@ def files_view():
             }
             for file, url_map in url_maps
         ]
+    )
+
+
+@app.route('/docs')
+def api_docs():
+    return render_template('docs.html')
+
+
+@app.route('/openapi.yml')
+def openapi_spec():
+    return send_file(
+        OPENAPI_FILE,
+        mimetype='application/yaml'
     )
 
 
