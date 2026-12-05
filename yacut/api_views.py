@@ -1,8 +1,19 @@
+import re
 from http import HTTPStatus
 
-from flask import abort, jsonify, request
+from flask import jsonify, request
+from sqlalchemy.exc import SQLAlchemyError
+from werkzeug.exceptions import (
+    BadRequest,
+    InternalServerError,
+    NotFound,
+)
 
-from yacut import app
+from yacut import app, db
+from yacut.constants import (
+    SHORT_ALLOWED_CHARS,
+    SHORT_MAX_LENGTH,
+)
 from yacut.models import URLMap
 
 
@@ -11,44 +22,54 @@ def create_id():
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
-        abort(
-            HTTPStatus.BAD_REQUEST,
+        raise BadRequest(
             description='Отсутствует тело запроса'
         )
 
     if 'url' not in data:
-        abort(
-            HTTPStatus.BAD_REQUEST,
+        raise BadRequest(
             description='"url" является обязательным полем!'
         )
 
-    original_link = data['url']
-    short = data.get('custom_id') or None
+    short = data.get('custom_id')
+
+    if short == '':
+        short = None
+
+    if short is not None and (
+        not isinstance(short, str)
+        or len(short) > SHORT_MAX_LENGTH
+        or not re.fullmatch(SHORT_ALLOWED_CHARS, short)
+    ):
+        raise BadRequest(
+            description=(
+                'Указано недопустимое имя для короткой ссылки'
+            )
+        )
 
     try:
-        url_map = URLMap.create(
-            original=original_link,
+        short_link = URLMap.create(
+            original=data['url'],
             short=short
-        )
-    except ValueError as error:
-        abort(
-            HTTPStatus.BAD_REQUEST,
-            description=str(error)
-        )
+        ).get_short_link()
+    except (ValueError, RuntimeError) as error:
+        raise BadRequest(description=str(error)) from error
+    except SQLAlchemyError as error:
+        db.session.rollback()
+        raise InternalServerError() from error
 
     return jsonify({
-        'url': url_map.original,
-        'short_link': url_map.get_short_link()
+        'url': data['url'],
+        'short_link': short_link
     }), HTTPStatus.CREATED
 
 
 @app.route('/api/id/<string:short>/', methods=['GET'])
 def get_url(short):
-    url_map = URLMap.get_by_params(short=short)
+    url_map = URLMap.get(short)
 
     if url_map is None:
-        abort(
-            HTTPStatus.NOT_FOUND,
+        raise NotFound(
             description='Указанный id не найден'
         )
 

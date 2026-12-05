@@ -10,8 +10,8 @@ from wtforms.validators import (
 
 from yacut.constants import (
     ORIGINAL_LINK_MAX_LENGTH,
-    SHORT_LINK_ALLOWED_CHARS,
-    SHORT_LINK_MAX_LENGTH,
+    SHORT_ALLOWED_CHARS,
+    SHORT_MAX_LENGTH,
 )
 
 
@@ -24,7 +24,10 @@ class URLForm(FlaskForm):
             DataRequired(message='Обязательное поле'),
             Length(
                 max=ORIGINAL_LINK_MAX_LENGTH,
-                message='Длинная ссылка не должна превышать 2048 символов.'
+                message=(
+                    f'Длинная ссылка не должна превышать '
+                    f'{ORIGINAL_LINK_MAX_LENGTH} символов.'
+                )
             )
         ]
     )
@@ -34,11 +37,14 @@ class URLForm(FlaskForm):
         validators=[
             Optional(),
             Length(
-                max=SHORT_LINK_MAX_LENGTH,
-                message='Короткая ссылка не должна быть длиннее 16 символов.'
+                max=SHORT_MAX_LENGTH,
+                message=(
+                    f'Короткая ссылка не должна быть длиннее '
+                    f'{SHORT_MAX_LENGTH} символов.'
+                )
             ),
             Regexp(
-                SHORT_LINK_ALLOWED_CHARS,
+                SHORT_ALLOWED_CHARS,
                 message='Допустимы только латинские буквы и цифры.'
             )
         ]

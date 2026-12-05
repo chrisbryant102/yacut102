@@ -2,12 +2,12 @@ import asyncio
 
 import aiohttp
 
-from yacut import app
+from yacut.config import Config
 
 
-API_HOST = app.config['API_HOST']
-API_VERSION = app.config['API_VERSION']
-DISK_TOKEN = app.config['DISK_TOKEN']
+API_HOST = Config.YANDEX_DISK_API_HOST
+API_VERSION = Config.YANDEX_DISK_API_VERSION
+DISK_TOKEN = Config.DISK_TOKEN
 
 AUTH_HEADERS = {
     'Authorization': f'OAuth {DISK_TOKEN}'
@@ -35,8 +35,7 @@ async def get_upload_url(session, filename):
         params=params
     ) as response:
         response.raise_for_status()
-        data = await response.json()
-        return data['href']
+        return (await response.json())['href']
 
 
 async def upload_file(session, upload_url, file_data):
@@ -60,8 +59,7 @@ async def get_download_url(session, disk_path):
         params=params
     ) as response:
         response.raise_for_status()
-        data = await response.json()
-        return data['href']
+        return (await response.json())['href']
 
 
 async def upload_and_get_link(session, file):
@@ -73,9 +71,8 @@ async def upload_and_get_link(session, file):
     await upload_file(session, upload_url, file_data)
 
     disk_path = 'app:/' + filename
-    download_url = await get_download_url(session, disk_path)
 
-    return file, download_url
+    return file, await get_download_url(session, disk_path)
 
 
 async def _upload_files(files):
@@ -91,12 +88,7 @@ async def _upload_files(files):
 
 def upload_files(files):
     """Загружает файлы и возвращает ссылки для скачивания."""
-    try:
-        if not DISK_TOKEN:
-            raise RuntimeError('Не задан токен Яндекс Диска.')
+    if not DISK_TOKEN:
+        raise RuntimeError('Не задан токен Яндекс Диска.')
 
-        return asyncio.run(_upload_files(files))
-    except Exception as error:
-        raise RuntimeError(
-            'Не удалось загрузить файлы на Яндекс Диск.'
-        ) from error
+    return asyncio.run(_upload_files(files))

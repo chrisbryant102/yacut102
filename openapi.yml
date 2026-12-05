@@ -1,24 +1,30 @@
+openapi: 3.0.3
+
 info:
   title: Проект YaCut
   version: 0.1.0
-tags: []
+  description: API сервиса для создания коротких ссылок.
+
 paths:
   /api/id/:
     post:
-      parameters: []
+      summary: Create Id
+      description: Создание короткой ссылки.
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/create_id_rec'
       responses:
         '201':
+          description: Короткая ссылка успешно создана.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/create_id'
-          description: Successful response
         '400':
+          description: Ошибка в запросе.
           content:
             application/json:
               schema:
@@ -29,70 +35,85 @@ paths:
                     message: Отсутствует тело запроса
                 Недопустимый короткий идентификатор:
                   value:
-                    message: "Указано недопустимое имя для короткой ссылки"
+                    message: Указано недопустимое имя для короткой ссылки
                 Отсутствует обязательное поле:
                   value:
                     message: '"url" является обязательным полем!'
                 Предложенное сокращение уже существует:
                   value:
-                    message: "Предложенный вариант короткой ссылки уже существует."
-          description: Not found
-      summary: Create Id
+                    message: Предложенный вариант короткой ссылки уже существует.
+
   /api/id/{short_id}/:
     get:
+      summary: Get Url
+      description: Получение оригинальной ссылки по короткому идентификатору.
       parameters:
         - in: path
           name: short_id
+          required: true
+          description: Короткий идентификатор ссылки.
           schema:
             type: string
-          required: true
       responses:
         '200':
+          description: Оригинальная ссылка успешно получена.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/get_url'
-          description: Successful response
         '404':
+          description: Короткая ссылка не найдена.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               examples:
-                Несуществующий id:
+                Несуществующий идентификатор:
                   value:
                     message: Указанный id не найден
-          description: Not found
-      summary: Get Url
-openapi: 3.0.3
+
 components:
   schemas:
     Error:
+      type: object
       properties:
         message:
           type: string
-      type: object
+          description: Описание ошибки.
+
     get_url:
-      properties:
-        url:
-          type: string
       type: object
-      description: Получение ссылки по идентификатору
-    create_id:
+      description: Получение оригинальной ссылки.
       properties:
         url:
           type: string
+          maxLength: 2048
+          description: Оригинальная ссылка.
+
+    create_id:
+      type: object
+      description: Результат создания короткой ссылки.
+      properties:
+        url:
+          type: string
+          description: Оригинальная ссылка.
         short_link:
           type: string
-      type: object
-      description: Генерация новой ссылки
+          description: Созданная короткая ссылка.
+
     create_id_rec:
+      type: object
+      description: Данные для создания короткой ссылки.
+      required:
+        - url
       properties:
         url:
           type: string
+          maxLength: 2048
+          description: Оригинальная ссылка.
         custom_id:
           type: string
-      type: object
-      required:
-          - url
-      description: Генерация новой ссылки
+          nullable: true
+          maxLength: 16
+          pattern: '^[A-Za-z0-9]+$'
+          description: Пользовательский идентификатор. Если не указан, генерируется автоматически.

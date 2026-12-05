@@ -3,42 +3,42 @@
 {% block title %}YaCut — загрузка файлов{% endblock %}
 
 {% block content %}
-    <h2>Загрузка файлов на Яндекс Диск</h2>
+  <h2>Загрузка файлов на Яндекс Диск</h2>
 
-    <form method="POST" enctype="multipart/form-data">
-        {{ form.hidden_tag() }}
+  <form method="POST" enctype="multipart/form-data">
+    {{ form.hidden_tag() }}
 
-        <div>
-            {{ form.files.label }}
-            {{ form.files(multiple=True) }}
+    <div>
+      {{ form.files.label }}
+      {{ form.files(multiple=True) }}
 
-            {% for error in form.files.errors %}
-                <p>{{ error }}</p>
-            {% endfor %}
-        </div>
+      {% for error in form.files.errors %}
+        <p>{{ error }}</p>
+      {% endfor %}
+    </div>
 
-        {{ form.submit() }}
-    </form>
+    {{ form.submit() }}
+  </form>
 
-    {% if uploaded_files %}
-        <h2>Загруженные файлы:</h2>
+  {% if uploaded_files %}
+    <h2>Загруженные файлы:</h2>
 
-        <table>
-            <tr>
-                <th>Имя файла</th>
-                <th>Короткая ссылка</th>
-            </tr>
+    <table>
+      <tr>
+        <th>Имя файла</th>
+        <th>Короткая ссылка</th>
+      </tr>
 
-            {% for file in uploaded_files %}
-                <tr>
-                    <td>{{ file.filename }}</td>
-                    <td>
-                        <a href="{{ file.short_link }}">
-                            {{ file.short_link }}
-                        </a>
-                    </td>
-                </tr>
-            {% endfor %}
-        </table>
-    {% endif %}
+      {% for file in uploaded_files %}
+        <tr>
+          <td>{{ file.filename }}</td>
+          <td>
+            <a href="{{ file.short_link }}">
+              {{ file.short_link }}
+            </a>
+          </td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% endif %}
 {% endblock %}

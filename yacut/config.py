@@ -6,10 +6,10 @@ class Config:
 
     SQLALCHEMY_DATABASE_URI = os.getenv(
         'DATABASE_URI',
-        'sqlite:///db.sqlite3'
+        'sqlite:///yacut.db'
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     DISK_TOKEN = os.getenv('DISK_TOKEN')
-    API_HOST = 'https://cloud-api.yandex.net/'
-    API_VERSION = 'v1'
+    YANDEX_DISK_API_HOST = 'https://cloud-api.yandex.net/'
+    YANDEX_DISK_API_VERSION = 'v1'

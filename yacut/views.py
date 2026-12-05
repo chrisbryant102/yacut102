@@ -1,6 +1,9 @@
-from flask import flash, redirect, render_template
+from http import HTTPStatus
 
-from yacut import app
+from flask import flash, redirect, render_template
+from sqlalchemy.exc import SQLAlchemyError
+
+from yacut import app, db
 from yacut.constants import REDIRECT_ENDPOINT
 from yacut.forms import FilesForm, URLForm
 from yacut.models import URLMap
@@ -15,18 +18,22 @@ def index_view():
         return render_template('index.html', form=form)
 
     try:
-        url_map = URLMap.create(
+        short_link = URLMap.create(
             original=form.original_link.data,
-            short=form.custom_id.data or None
-        )
-    except ValueError as error:
+            short=form.custom_id.data
+        ).get_short_link()
+    except (ValueError, RuntimeError) as error:
+        flash(str(error))
+        return render_template('index.html', form=form)
+    except SQLAlchemyError as error:
+        db.session.rollback()
         flash(str(error))
         return render_template('index.html', form=form)
 
     return render_template(
         'index.html',
         form=form,
-        short_link=url_map.get_short_link()
+        short_link=short_link
     )
 
 
@@ -39,31 +46,38 @@ def files_view():
 
     try:
         uploaded_files = upload_files(form.files.data)
+    except RuntimeError as error:
+        flash(str(error))
+        return render_template('files.html', form=form)
 
-        if not uploaded_files:
-            flash('Не удалось загрузить файлы.')
-            return render_template('files.html', form=form)
+    url_maps = []
 
-        url_maps = URLMap.create_many(
-            [download_url for _, download_url in uploaded_files]
-        )
+    try:
+        for file, download_url in uploaded_files:
+            url_map = URLMap(
+                original=download_url,
+                short=URLMap.get_unique_short()
+            )
+            db.session.add(url_map)
+            url_maps.append((file, url_map))
 
-        result = [
-            {
-                'filename': file.filename,
-                'short_link': url_map.get_short_link()
-            }
-            for (file, _), url_map in zip(uploaded_files, url_maps)
-        ]
+        db.session.commit()
 
-    except Exception:
-        flash('При загрузке файлов произошла ошибка.')
+    except (RuntimeError, SQLAlchemyError) as error:
+        db.session.rollback()
+        flash(str(error))
         return render_template('files.html', form=form)
 
     return render_template(
         'files.html',
         form=form,
-        uploaded_files=result
+        uploaded_files=[
+            {
+                'filename': file.filename,
+                'short_link': url_map.get_short_link()
+            }
+            for file, url_map in url_maps
+        ]
     )
 
 
@@ -72,9 +86,9 @@ def files_view():
     endpoint=REDIRECT_ENDPOINT
 )
 def redirect_view(short):
-    url_map = URLMap.get_by_params(short=short)
+    url_map = URLMap.get(short)
 
     if url_map is None:
-        return render_template('404.html'), 404
+        return render_template('404.html'), HTTPStatus.NOT_FOUND
 
     return redirect(url_map.original)
