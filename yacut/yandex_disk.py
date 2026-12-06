@@ -85,7 +85,4 @@ async def _upload_files(files):
 
 def upload_files(files):
     """Загружает файлы и возвращает ссылки для скачивания."""
-    if not Config.YANDEX_DISK_TOKEN:
-        raise RuntimeError('Не задан токен Яндекс Диска.')
-
     return asyncio.run(_upload_files(files))
