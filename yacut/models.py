@@ -6,6 +6,7 @@ from flask import url_for
 
 from yacut import db
 from yacut.constants import (
+    ORIGINAL_LINK_MAX_LENGTH,
     REDIRECT_ENDPOINT,
     RESERVED_SHORTS,
     SHORT_ALLOWED_CHARS,
@@ -22,7 +23,7 @@ class URLMap(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     original = db.Column(
-        db.String(2048),
+        db.String(ORIGINAL_LINK_MAX_LENGTH),
         nullable=False
     )
     short = db.Column(
@@ -63,6 +64,15 @@ class URLMap(db.Model):
 
     @staticmethod
     def create(original, short=None):
+        if (
+            not isinstance(original, str)
+            or not original
+            or len(original) > ORIGINAL_LINK_MAX_LENGTH
+        ):
+            raise YaCutError(
+                'Указана недопустимая оригинальная ссылка'
+            )
+
         if short is None or short == '':
             short = URLMap.get_unique_short()
         else:

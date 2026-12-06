@@ -3,30 +3,30 @@
 {% block title %}YaCut — сокращение ссылок{% endblock %}
 
 {% block content %}
-    <form method="POST">
-        {{ form.hidden_tag() }}
+  <form method="POST">
+    {{ form.hidden_tag() }}
 
-        <div>
-            {{ form.original_link.label }}
-            {{ form.original_link() }}
-            {% for error in form.original_link.errors %}
-                <p>{{ error }}</p>
-            {% endfor %}
-        </div>
+    <div>
+      {{ form.original_link.label }}
+      {{ form.original_link() }}
+      {% for error in form.original_link.errors %}
+        <p>{{ error }}</p>
+      {% endfor %}
+    </div>
 
-        <div>
-            {{ form.custom_id.label }}
-            {{ form.custom_id() }}
-            {% for error in form.custom_id.errors %}
-                <p>{{ error }}</p>
-            {% endfor %}
-        </div>
+    <div>
+      {{ form.custom_id.label }}
+      {{ form.custom_id() }}
+      {% for error in form.custom_id.errors %}
+        <p>{{ error }}</p>
+      {% endfor %}
+    </div>
 
-        {{ form.submit() }}
-    </form>
+    {{ form.submit() }}
+  </form>
 
-    {% if short_link %}
-        <h2>Ваша короткая ссылка:</h2>
-        <a href="{{ short_link }}">{{ short_link }}</a>
-    {% endif %}
+  {% if short_link %}
+    <h2>Ваша короткая ссылка:</h2>
+    <a href="{{ short_link }}">{{ short_link }}</a>
+  {% endif %}
 {% endblock %}

@@ -1,23 +1,23 @@
 <!DOCTYPE html>
 <html lang="ru">
-<head>
+  <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}YaCut{% endblock %}</title>
-</head>
-<body>
+  </head>
+  <body>
     <header>
-        <h1>YaCut — сервис укорачивания ссылок</h1>
+      <h1>YaCut — сервис укорачивания ссылок</h1>
     </header>
 
     <main>
-        {% with messages = get_flashed_messages() %}
-            {% for message in messages %}
-                <p>{{ message }}</p>
-            {% endfor %}
-        {% endwith %}
+      {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+          <p>{{ message }}</p>
+        {% endfor %}
+      {% endwith %}
 
-        {% block content %}{% endblock %}
+      {% block content %}{% endblock %}
     </main>
-</body>
+  </body>
 </html>

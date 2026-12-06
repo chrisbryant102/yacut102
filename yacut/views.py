@@ -4,7 +4,7 @@ from flask import (
     flash,
     redirect,
     render_template,
-    send_from_directory,
+    send_file,
 )
 
 from yacut import app
@@ -75,18 +75,10 @@ def files_view():
 
 @app.route('/docs')
 def api_docs():
-    return render_template('docs.html')
-
-
-app.add_url_rule(
-    '/openapi.yml',
-    'openapi_spec',
-    lambda: send_from_directory(
-        OPENAPI_FILE.parent,
-        OPENAPI_FILE.name,
+    return send_file(
+        OPENAPI_FILE,
         mimetype='application/yaml'
     )
-)
 
 
 @app.route(
