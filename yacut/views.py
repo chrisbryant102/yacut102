@@ -7,12 +7,11 @@ from flask import (
     send_file,
 )
 
-from yacut import app
+from yacut import app, yandex_disk
 from yacut.constants import OPENAPI_FILE, REDIRECT_ENDPOINT
 from yacut.error_handlers import YaCutError
 from yacut.forms import FilesForm, URLForm
 from yacut.models import URLMap
-from yacut.yandex_disk import upload_files
 
 
 @app.route('/', methods=['GET', 'POST'])
@@ -44,7 +43,7 @@ def files_view():
         return render_template('files.html', form=form)
 
     try:
-        download_urls = upload_files(form.files.data)
+        download_urls = yandex_disk.upload_files(form.files.data)
     except Exception as error:
         flash(str(error))
         return render_template('files.html', form=form)
