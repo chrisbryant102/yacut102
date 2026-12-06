@@ -7,7 +7,7 @@ from flask import (
     send_file,
 )
 
-from yacut import app, db, yandex_disk
+from yacut import app, yandex_disk
 from yacut.constants import OPENAPI_FILE, REDIRECT_ENDPOINT
 from yacut.error_handlers import YaCutError
 from yacut.forms import FilesForm, URLForm
@@ -27,7 +27,8 @@ def index_view():
             form=form,
             short_link=URLMap.create(
                 original=form.original_link.data,
-                short=form.custom_id.data
+                short=form.custom_id.data,
+                validate=False
             ).get_short_link()
         )
     except YaCutError as error:
@@ -43,43 +44,27 @@ def files_view():
         return render_template('files.html', form=form)
 
     try:
-        results = yandex_disk.upload_files(form.files.data)
+        download_urls = yandex_disk.upload_files(form.files.data)
 
-        if len(results) != len(form.files.data):
+        if len(download_urls) != len(form.files.data):
             raise ValueError('Не все файлы были загружены.')
 
-        download_urls = [
-            result[1] if isinstance(result, tuple) else result
-            for result in results
-        ]
+        url_maps = URLMap.create_many(download_urls)
 
-        uploaded_files = [
-            {
-                'filename': file.filename,
-                'short_link': URLMap.create(
-                    original=download_url,
-                    commit=(index == len(download_urls) - 1)
-                ).get_short_link()
-            }
-            for index, (file, download_url) in enumerate(
-                zip(form.files.data, download_urls)
-            )
-        ]
-
-    except Exception as error:
-        db.session.rollback()
-        flash(
-            error.message
-            if isinstance(error, YaCutError)
-            else str(error)
+        return render_template(
+            'files.html',
+            form=form,
+            uploaded_files=[
+                {
+                    'filename': file.filename,
+                    'short_link': url_map.get_short_link()
+                }
+                for file, url_map in zip(form.files.data, url_maps)
+            ]
         )
+    except Exception as error:
+        flash(str(error))
         return render_template('files.html', form=form)
-
-    return render_template(
-        'files.html',
-        form=form,
-        uploaded_files=uploaded_files
-    )
 
 
 @app.route('/docs')

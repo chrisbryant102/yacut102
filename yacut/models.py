@@ -46,12 +46,8 @@ class URLMap(db.Model):
     def get_unique_short():
         for _ in range(SHORT_GENERATION_ATTEMPTS):
             short = ''.join(
-                random.choices(
-                    SHORT_SYMBOLS,
-                    k=SHORT_GENERATION_LENGTH
-                )
+                random.choices(SHORT_SYMBOLS, k=SHORT_GENERATION_LENGTH)
             )
-
             if short not in RESERVED_SHORTS and not URLMap.get(short):
                 return short
 
@@ -61,50 +57,66 @@ class URLMap(db.Model):
         )
 
     @staticmethod
-    def create(original, short=None, commit=True):
+    def validate_data(original, short):
         if (
             not isinstance(original, str)
             or not original
             or len(original) > ORIGINAL_LINK_MAX_LENGTH
         ):
+            raise YaCutError('Указана недопустимая оригинальная ссылка')
+
+        if short is None or short == '':
+            return
+
+        if (
+            not isinstance(short, str)
+            or len(short) > SHORT_MAX_LENGTH
+            or not re.fullmatch(SHORT_ALLOWED_CHARS, short)
+        ):
             raise YaCutError(
-                'Указана недопустимая оригинальная ссылка'
+                'Указано недопустимое имя для короткой ссылки'
             )
 
-        if not short:
-            short = URLMap.get_unique_short()
-        else:
-            if (
-                not isinstance(short, str)
-                or len(short) > SHORT_MAX_LENGTH
-                or not re.fullmatch(SHORT_ALLOWED_CHARS, short)
-            ):
-                raise YaCutError(
-                    'Указано недопустимое имя для короткой ссылки'
-                )
+    @staticmethod
+    def create(original, short=None, commit=True, validate=True):
+        """Создаёт запись; проверку формы можно не повторять."""
+        try:
+            if validate:
+                URLMap.validate_data(original, short)
 
-            if short in RESERVED_SHORTS or URLMap.get(short):
+            if short is None or short == '':
+                short = URLMap.get_unique_short()
+            elif short in RESERVED_SHORTS or URLMap.get(short):
                 raise YaCutError(
                     'Предложенный вариант короткой ссылки уже существует.'
                 )
 
-        url_map = URLMap(
-            original=original,
-            short=short
-        )
-
-        try:
+            url_map = URLMap(original=original, short=short)
             db.session.add(url_map)
             if commit:
                 db.session.commit()
+            return url_map
+
         except SQLAlchemyError as error:
             db.session.rollback()
             raise YaCutError(
                 'Ошибка при сохранении ссылки',
                 HTTPStatus.INTERNAL_SERVER_ERROR
             ) from error
+        except Exception:
+            db.session.rollback()
+            raise
 
-        return url_map
+    @staticmethod
+    def create_many(originals):
+        """Сохраняет пакет ссылок в одной транзакции."""
+        return [
+            URLMap.create(
+                original=original,
+                commit=(index == len(originals) - 1)
+            )
+            for index, original in enumerate(originals)
+        ]
 
     def get_short_link(self):
         return url_for(

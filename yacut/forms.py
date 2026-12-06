@@ -26,8 +26,8 @@ class URLForm(FlaskForm):
             Length(
                 max=ORIGINAL_LINK_MAX_LENGTH,
                 message=(
-                    'Длинная ссылка не должна превышать '
-                    f'{ORIGINAL_LINK_MAX_LENGTH} символов.'
+                    'Превышена максимальная длина оригинальной ссылки. '
+                    f'Лимит символов: {ORIGINAL_LINK_MAX_LENGTH}.'
                 )
             )
         ]
@@ -36,12 +36,12 @@ class URLForm(FlaskForm):
     custom_id = StringField(
         'Ваш вариант короткой ссылки',
         validators=[
-            Optional(),
+            Optional(strip_whitespace=False),
             Length(
                 max=SHORT_MAX_LENGTH,
                 message=(
-                    'Короткая ссылка не должна превышать '
-                    f'{SHORT_MAX_LENGTH} символов.'
+                    'Превышена максимальная длина короткой ссылки. '
+                    f'Лимит символов: {SHORT_MAX_LENGTH}.'
                 )
             ),
             Regexp(

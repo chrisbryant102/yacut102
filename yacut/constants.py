@@ -17,7 +17,7 @@ SHORT_SYMBOLS = string.ascii_letters + string.digits
 
 # Регулярное выражение для проверки короткой ссылки.
 SHORT_ALLOWED_CHARS = (
-    f'^[{re.escape(SHORT_SYMBOLS)}]+$'
+    rf'^[{re.escape(SHORT_SYMBOLS)}]+\Z'
 )
 
 SHORT_ALLOWED_CHARS_MESSAGE = (
