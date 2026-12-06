@@ -7,7 +7,7 @@ from flask import (
     send_file,
 )
 
-from yacut import app, yandex_disk
+from yacut import app, db, yandex_disk
 from yacut.constants import OPENAPI_FILE, REDIRECT_ENDPOINT
 from yacut.error_handlers import YaCutError
 from yacut.forms import FilesForm, URLForm
@@ -43,30 +43,36 @@ def files_view():
         return render_template('files.html', form=form)
 
     try:
-        download_urls = yandex_disk.upload_files(form.files.data)
-    except Exception as error:
-        flash(str(error))
-        return render_template('files.html', form=form)
+        results = yandex_disk.upload_files(form.files.data)
 
-    try:
+        if len(results) != len(form.files.data):
+            raise ValueError('Не все файлы были загружены.')
+
+        download_urls = [
+            result[1] if isinstance(result, tuple) else result
+            for result in results
+        ]
+
         uploaded_files = [
             {
                 'filename': file.filename,
                 'short_link': URLMap.create(
-                    original=(
-                        result[1]
-                        if isinstance(result, tuple)
-                        else result
-                    )
+                    original=download_url,
+                    commit=(index == len(download_urls) - 1)
                 ).get_short_link()
             }
-            for file, result in zip(
-                form.files.data,
-                download_urls
+            for index, (file, download_url) in enumerate(
+                zip(form.files.data, download_urls)
             )
         ]
-    except YaCutError as error:
-        flash(error.message)
+
+    except Exception as error:
+        db.session.rollback()
+        flash(
+            error.message
+            if isinstance(error, YaCutError)
+            else str(error)
+        )
         return render_template('files.html', form=form)
 
     return render_template(

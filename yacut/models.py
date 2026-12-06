@@ -1,8 +1,10 @@
 import datetime
 import random
 import re
+from http import HTTPStatus
 
 from flask import url_for
+from sqlalchemy.exc import SQLAlchemyError
 
 from yacut import db
 from yacut.constants import (
@@ -50,20 +52,16 @@ class URLMap(db.Model):
                 )
             )
 
-            if (
-                short not in RESERVED_SHORTS
-                and not URLMap.get(short)
-            ):
+            if short not in RESERVED_SHORTS and not URLMap.get(short):
                 return short
 
         raise YaCutError(
-            'Не удалось сгенерировать уникальную короткую ссылку '
-            f'за {SHORT_GENERATION_ATTEMPTS} попыток.',
-            500
+            'Не удалось сгенерировать уникальную короткую ссылку.',
+            HTTPStatus.INTERNAL_SERVER_ERROR
         )
 
     @staticmethod
-    def create(original, short=None):
+    def create(original, short=None, commit=True):
         if (
             not isinstance(original, str)
             or not original
@@ -73,7 +71,7 @@ class URLMap(db.Model):
                 'Указана недопустимая оригинальная ссылка'
             )
 
-        if short is None or short == '':
+        if not short:
             short = URLMap.get_unique_short()
         else:
             if (
@@ -95,8 +93,16 @@ class URLMap(db.Model):
             short=short
         )
 
-        db.session.add(url_map)
-        db.session.commit()
+        try:
+            db.session.add(url_map)
+            if commit:
+                db.session.commit()
+        except SQLAlchemyError as error:
+            db.session.rollback()
+            raise YaCutError(
+                'Ошибка при сохранении ссылки',
+                HTTPStatus.INTERNAL_SERVER_ERROR
+            ) from error
 
         return url_map
 
