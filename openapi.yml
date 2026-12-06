@@ -43,13 +43,13 @@ paths:
                   value:
                     message: Предложенный вариант короткой ссылки уже существует.
 
-  /api/id/{short_id}/:
+  /api/id/{short}/:
     get:
       summary: Get Url
       description: Получение оригинальной ссылки по короткому идентификатору.
       parameters:
         - in: path
-          name: short_id
+          name: short
           required: true
           description: Короткий идентификатор ссылки.
           schema:

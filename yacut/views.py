@@ -49,11 +49,19 @@ def files_view():
         flash(str(error))
         return render_template('files.html', form=form)
 
+    uploaded_files_result = []
+
     try:
-        url_maps = URLMap.create_many([
-            {'original': download_url}
-            for download_url in download_urls
-        ])
+        for file, download_url in zip(
+            form.files.data,
+            download_urls
+        ):
+            url_map = URLMap.create(original=download_url)
+
+            uploaded_files_result.append({
+                'filename': file.filename,
+                'short_link': url_map.get_short_link()
+            })
     except YaCutError as error:
         flash(error.message)
         return render_template('files.html', form=form)
@@ -61,13 +69,7 @@ def files_view():
     return render_template(
         'files.html',
         form=form,
-        uploaded_files=[
-            {
-                'filename': file.filename,
-                'short_link': url_map.get_short_link()
-            }
-            for file, url_map in zip(form.files.data, url_maps)
-        ]
+        uploaded_files=uploaded_files_result
     )
 
 

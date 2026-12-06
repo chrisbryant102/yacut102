@@ -3,11 +3,9 @@ import random
 import re
 
 from flask import url_for
-from sqlalchemy.exc import SQLAlchemyError
 
 from yacut import db
 from yacut.constants import (
-    ORIGINAL_LINK_MAX_LENGTH,
     REDIRECT_ENDPOINT,
     RESERVED_SHORTS,
     SHORT_ALLOWED_CHARS,
@@ -24,7 +22,7 @@ class URLMap(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     original = db.Column(
-        db.String(ORIGINAL_LINK_MAX_LENGTH),
+        db.String(2048),
         nullable=False
     )
     short = db.Column(
@@ -51,7 +49,10 @@ class URLMap(db.Model):
                 )
             )
 
-            if short not in RESERVED_SHORTS and not URLMap.get(short):
+            if (
+                short not in RESERVED_SHORTS
+                and not URLMap.get(short)
+            ):
                 return short
 
         raise YaCutError(
@@ -61,95 +62,33 @@ class URLMap(db.Model):
         )
 
     @staticmethod
-    def _validate_original(original):
-        if not isinstance(original, str) or not original:
-            raise YaCutError('Не указана оригинальная ссылка.')
+    def create(original, short=None):
+        if short is None or short == '':
+            short = URLMap.get_unique_short()
+        else:
+            if (
+                not isinstance(short, str)
+                or len(short) > SHORT_MAX_LENGTH
+                or not re.fullmatch(SHORT_ALLOWED_CHARS, short)
+            ):
+                raise YaCutError(
+                    'Указано недопустимое имя для короткой ссылки'
+                )
 
-        if len(original) > ORIGINAL_LINK_MAX_LENGTH:
-            raise YaCutError(
-                'Длина оригинальной ссылки не должна превышать '
-                f'{ORIGINAL_LINK_MAX_LENGTH} символов.'
-            )
+            if short in RESERVED_SHORTS or URLMap.get(short):
+                raise YaCutError(
+                    'Предложенный вариант короткой ссылки уже существует.'
+                )
 
-    @staticmethod
-    def _validate_short(short):
-        if not isinstance(short, str):
-            raise YaCutError(
-                'Указано недопустимое имя для короткой ссылки'
-            )
+        url_map = URLMap(
+            original=original,
+            short=short
+        )
 
-        if len(short) > SHORT_MAX_LENGTH:
-            raise YaCutError(
-                'Указано недопустимое имя для короткой ссылки'
-            )
-
-        if not re.fullmatch(SHORT_ALLOWED_CHARS, short):
-            raise YaCutError(
-                'Указано недопустимое имя для короткой ссылки'
-            )
-
-        if short in RESERVED_SHORTS or URLMap.get(short):
-            raise YaCutError(
-                'Предложенный вариант короткой ссылки уже существует.'
-            )
-
-    @classmethod
-    def _build(cls, original, short=None, existing_shorts=None):
-        cls._validate_original(original)
-
-        short = short or cls.get_unique_short()
-
-        if existing_shorts is not None and short in existing_shorts:
-            raise YaCutError(
-                'Предложенный вариант короткой ссылки уже существует.'
-            )
-
-        cls._validate_short(short)
-
-        if existing_shorts is not None:
-            existing_shorts.add(short)
-
-        return cls(original=original, short=short)
-
-    @classmethod
-    def create(cls, original, short=None):
-        url_map = cls._build(original, short)
-
-        try:
-            db.session.add(url_map)
-            db.session.commit()
-        except SQLAlchemyError as error:
-            db.session.rollback()
-            raise YaCutError(
-                'Не удалось сохранить ссылку.',
-                500
-            ) from error
+        db.session.add(url_map)
+        db.session.commit()
 
         return url_map
-
-    @classmethod
-    def create_many(cls, links):
-        existing_shorts = set()
-        url_maps = [
-            cls._build(
-                link['original'],
-                link.get('short'),
-                existing_shorts
-            )
-            for link in links
-        ]
-
-        try:
-            db.session.add_all(url_maps)
-            db.session.commit()
-        except SQLAlchemyError as error:
-            db.session.rollback()
-            raise YaCutError(
-                'Не удалось сохранить ссылки.',
-                500
-            ) from error
-
-        return url_maps
 
     def get_short_link(self):
         return url_for(

@@ -64,14 +64,14 @@ pip install -r requirements.txt
 ```env
 SECRET_KEY=your-secret-key
 DATABASE_URI=sqlite:///yacut.db
-YANDEX_DISK_TOKEN=your-yandex-disk-token
+DISK_TOKEN=your-yandex-disk-token
 ```
 
 - `SECRET_KEY` — секретный ключ Flask.
 - `DATABASE_URI` — адрес базы данных.
-- `YANDEX_DISK_TOKEN` — OAuth-токен Яндекс Диска, необходимый для загрузки файлов.
+- `DISK_TOKEN` — OAuth-токен Яндекс Диска, необходимый для загрузки файлов.
 
-Для загрузки файлов на Яндекс Диск необходимо указать действительный `YANDEX_DISK_TOKEN`.
+Для загрузки файлов на Яндекс Диск необходимо указать действительный `DISK_TOKEN`.
 
 Не публикуйте файл `.env` и не добавляйте его в репозиторий.
 
@@ -110,7 +110,7 @@ flask --app yacut run
 
 После запуска приложение будет доступно по адресу:
 
-[http://127.0.0.1:5000/](http://127.0.0.1:5000/)
+http://127.0.0.1:5000/
 
 ## Использование
 
@@ -128,7 +128,7 @@ flask --app yacut run
 
 После запуска приложения документация API доступна по адресу:
 
-[http://127.0.0.1:5000/docs](http://127.0.0.1:5000/docs)
+http://127.0.0.1:5000/docs
 
 ### Создание короткой ссылки
 
