@@ -1,5 +1,6 @@
 import re
 import string
+from pathlib import Path
 
 
 # Максимальная длина оригинальной ссылки.
@@ -19,11 +20,18 @@ SHORT_ALLOWED_CHARS = (
     f'^[{re.escape(SHORT_SYMBOLS)}]+$'
 )
 
+SHORT_ALLOWED_CHARS_MESSAGE = (
+    'Допустимы только латинские буквы и цифры.'
+)
+
 # Максимальное количество попыток генерации уникальной ссылки.
 SHORT_GENERATION_ATTEMPTS = 100
 
 # Зарезервированные короткие имена.
-RESERVED_SHORTS = ('files',)
+RESERVED_SHORTS = ('files', 'docs')
 
 # Endpoint функции переадресации.
 REDIRECT_ENDPOINT = 'redirect_view'
+
+# Путь к спецификации OpenAPI.
+OPENAPI_FILE = Path(__file__).resolve().parent.parent / 'openapi.yml'

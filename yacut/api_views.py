@@ -1,19 +1,9 @@
-import re
 from http import HTTPStatus
 
 from flask import jsonify, request
-from sqlalchemy.exc import SQLAlchemyError
-from werkzeug.exceptions import (
-    BadRequest,
-    InternalServerError,
-    NotFound,
-)
 
-from yacut import app, db
-from yacut.constants import (
-    SHORT_ALLOWED_CHARS,
-    SHORT_MAX_LENGTH,
-)
+from yacut import app
+from yacut.error_handlers import YaCutError
 from yacut.models import URLMap
 
 
@@ -22,45 +12,19 @@ def create_id():
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
-        raise BadRequest(
-            description='Отсутствует тело запроса'
-        )
+        raise YaCutError('Отсутствует тело запроса')
 
     if 'url' not in data:
-        raise BadRequest(
-            description='"url" является обязательным полем!'
-        )
+        raise YaCutError('"url" является обязательным полем!')
 
-    short = data.get('custom_id')
-
-    if short == '':
-        short = None
-
-    if short is not None and (
-        not isinstance(short, str)
-        or len(short) > SHORT_MAX_LENGTH
-        or not re.fullmatch(SHORT_ALLOWED_CHARS, short)
-    ):
-        raise BadRequest(
-            description=(
-                'Указано недопустимое имя для короткой ссылки'
-            )
-        )
-
-    try:
-        short_link = URLMap.create(
-            original=data['url'],
-            short=short
-        ).get_short_link()
-    except (ValueError, RuntimeError) as error:
-        raise BadRequest(description=str(error)) from error
-    except SQLAlchemyError as error:
-        db.session.rollback()
-        raise InternalServerError() from error
+    url_map = URLMap.create(
+        original=data['url'],
+        short=data.get('custom_id')
+    )
 
     return jsonify({
-        'url': data['url'],
-        'short_link': short_link
+        'url': url_map.original,
+        'short_link': url_map.get_short_link()
     }), HTTPStatus.CREATED
 
 
@@ -69,8 +33,9 @@ def get_url(short):
     url_map = URLMap.get(short)
 
     if url_map is None:
-        raise NotFound(
-            description='Указанный id не найден'
+        raise YaCutError(
+            'Указанный id не найден',
+            HTTPStatus.NOT_FOUND
         )
 
     return jsonify({

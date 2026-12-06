@@ -10,6 +10,6 @@ class Config:
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    DISK_TOKEN = os.getenv('DISK_TOKEN')
+    YANDEX_DISK_TOKEN = os.getenv('YANDEX_DISK_TOKEN')
     YANDEX_DISK_API_HOST = 'https://cloud-api.yandex.net/'
     YANDEX_DISK_API_VERSION = 'v1'

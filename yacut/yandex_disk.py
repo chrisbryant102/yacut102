@@ -7,10 +7,9 @@ from yacut.config import Config
 
 API_HOST = Config.YANDEX_DISK_API_HOST
 API_VERSION = Config.YANDEX_DISK_API_VERSION
-DISK_TOKEN = Config.DISK_TOKEN
 
 AUTH_HEADERS = {
-    'Authorization': f'OAuth {DISK_TOKEN}'
+    'Authorization': f'OAuth {Config.YANDEX_DISK_TOKEN}'
 }
 
 REQUEST_UPLOAD_URL = (
@@ -70,9 +69,7 @@ async def upload_and_get_link(session, file):
     upload_url = await get_upload_url(session, filename)
     await upload_file(session, upload_url, file_data)
 
-    disk_path = 'app:/' + filename
-
-    return file, await get_download_url(session, disk_path)
+    return await get_download_url(session, 'app:/' + filename)
 
 
 async def _upload_files(files):
@@ -88,7 +85,7 @@ async def _upload_files(files):
 
 def upload_files(files):
     """Загружает файлы и возвращает ссылки для скачивания."""
-    if not DISK_TOKEN:
+    if not Config.YANDEX_DISK_TOKEN:
         raise RuntimeError('Не задан токен Яндекс Диска.')
 
     return asyncio.run(_upload_files(files))
